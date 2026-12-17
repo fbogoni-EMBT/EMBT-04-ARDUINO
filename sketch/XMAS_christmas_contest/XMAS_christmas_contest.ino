@@ -4,9 +4,10 @@
  * Title    : Matrice LED a ritmo di musica (scala lineare o logaritmica)
  * Author   : Fabrizio Bogoni (Bosmart)
  * Date     : 2026-12-17
- * Revision : 00
+ * Revision : 01
  * Hardware : Arduino UNO R4 WiFi + modulo microfono analogico
  * Notes    : unisce CHRISTMAS_MATRIX_LED e CHRISTMAS_LOGARITMIC_MATRIX_LED (2025).
+ *            REV01: PIN_LED rinominata PIN_LED_VOLUME (PIN_LED e' una macro del core R4).
  *
  *            Collegamenti:
  *              microfono VCC -> 5V    microfono GND -> GND    microfono AO -> A0
@@ -35,7 +36,7 @@
 //  PARAMETRI DA REGOLARE
 // =====================================================================
 const int PIN_MIC   = A0;           // uscita analogica (AO) del microfono
-const int PIN_LED   = LED_BUILTIN;  // LED di bordo (D13), luminosita' = volume
+const int PIN_LED_VOLUME   = LED_BUILTIN;  // LED di bordo (D13), luminosita' = volume
 
 const unsigned long FINESTRA_MS = 50;  // durata di ogni acquisizione [ms]
                                        //   piu' corta = piu' reattiva, piu' lunga = piu' stabile
@@ -87,7 +88,7 @@ unsigned long passo = 0;            // contatore dei loop: utile per animazioni
 void setup() {
   Serial.begin(115200);
   matrix.begin();
-  pinMode(PIN_LED, OUTPUT);
+  pinMode(PIN_LED_VOLUME, OUTPUT);
 }
 
 // =====================================================================
@@ -122,7 +123,7 @@ void loop() {
   // 6. USCITA: matrice e LED di bordo
   matrix.renderBitmap(frame, RIGHE, COLONNE);
   int luminosita = constrain(map(ampiezza, LED_MIN, LED_MAX, 0, 255), 0, 255);
-  analogWrite(PIN_LED, luminosita);
+  analogWrite(PIN_LED_VOLUME, luminosita);
 
   // diagnostica per il Serial Plotter
   Serial.print("ampiezza:");  Serial.print(ampiezza);
