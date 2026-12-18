@@ -5,12 +5,14 @@
  * Title    : Server della votazione a turni (voti da 0 a 5, timer)
  * Author   : Fabrizio Bogoni (Bosmart)
  * Date     : 2026-12-18
- * Revision : 02
+ * Revision : 03
  * Hardware : web server con PHP 7.4 o successivo
  * Notes    : cambiare ADMIN_PASSWORD prima dell'uso.
  *            REV01: il docente sceglie il gruppo appena esibito; gli altri studenti danno
  *            un voto da 0 a 5 per categoria entro TIMER secondi (predefinito 20).
  *            REV02: azione resetVotes (cancella voti e turni, tiene gruppi, categorie e timer).
+ *            REV03: carico ridotto per hosting condiviso: lettura con lock condiviso,
+ *            stato con ETag (risposta 304 se non cambia), ora del server nell'header X-Now.
  *            I dati stanno in data/voti.json.php: la cartella data deve essere scrivibile.
  */
 
@@ -28,9 +30,12 @@ function fail($msg, $code = 400) { http_response_code($code); echo json_encode([
 function fresh() { return ['groups' => [], 'cats' => DEF_CATS, 'timer' => 20, 'current' => null, 'rounds' => [], 'votes' => [], 'shown' => false]; }
 
 if (!is_dir(DATA_DIR) && !@mkdir(DATA_DIR, 0775, true)) fail('Impossibile creare la cartella data', 500);
+$in = json_decode(file_get_contents('php://input'), true) ?: [];
+$action = $_GET['action'] ?? ($in['action'] ?? 'state');
+$readOnly = in_array($action, ['state', 'admin'], true);  // le letture non bloccano le altre letture
 $fp = @fopen(DATA_FILE, 'c+');
 if (!$fp) fail('Impossibile scrivere in data/voti.json.php', 500);
-flock($fp, LOCK_EX);
+flock($fp, $readOnly ? LOCK_SH : LOCK_EX);
 $raw = stream_get_contents($fp);
 if (strpos($raw, GUARD) === 0) $raw = substr($raw, strlen(GUARD));
 $S = $raw ? json_decode($raw, true) : null;
@@ -57,18 +62,25 @@ function publicState($S, $now) {
   $cur = null;
   if ($S['current'] !== null && isset($S['rounds'][$S['current']])) {
     $gi = $S['current']; $r = $S['rounds'][$gi];
-    $cur = ['group' => $gi, 'name' => $S['groups'][$gi]['name'], 'remaining' => max(0, $r['end'] - $now),
+    $cur = ['group' => $gi, 'name' => $S['groups'][$gi]['name'], 'end' => $r['end'],
             'duration' => $r['end'] - $r['start'], 'voted' => array_keys($S['votes'][$gi] ?? []),
             'expected' => count(voters($S, $gi))];
+    if ($now !== null) $cur['remaining'] = max(0, $r['end'] - $now);   // solo per il docente
   }
   return ['cats' => $S['cats'], 'timer' => $S['timer'], 'current' => $cur,
     'groups' => array_map(fn($g) => ['name' => $g['name']], $S['groups']), 'people' => people($S)];
 }
 
-$in = json_decode(file_get_contents('php://input'), true) ?: [];
-$action = $_GET['action'] ?? ($in['action'] ?? 'state');
+header('X-Now: ' . sprintf('%.3f', $now));
 
-if ($action === 'state') { echo json_encode(publicState($S, $now)); exit; }
+if ($action === 'state') {                          // stato pubblico: 304 se non e' cambiato
+  $body = json_encode(publicState($S, null));
+  flock($fp, LOCK_UN); fclose($fp);
+  $etag = '"' . md5($body) . '"';
+  header('ETag: ' . $etag);
+  if (trim($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) { http_response_code(304); exit; }
+  echo $body; exit;
+}
 
 if ($action === 'vote') {
   $gi = $S['current'];
