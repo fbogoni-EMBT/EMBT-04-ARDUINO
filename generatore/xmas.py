@@ -369,6 +369,23 @@ d.card(s, 7.28, 1.95, 5.57, 4.3, "green", "Categorie", [
     "✨ effetto più creativo",
     "🔧 taratura migliore"], size=16)
 
+# ---------------------------------------------------------------- link per votare
+VOTE_URL = "https://www.bosmart.it/ITS/EMBT04/XMAS/votazione_server/index.html"
+s = d.new("Vota dal tuo telefono", notes=
+    "Mostrare questa slide prima della prima esibizione: ogni studente apre il link, sceglie il proprio nome una volta sola "
+    "e lascia la pagina aperta. Dopo ogni esibizione il docente avvia il voto dalla pagina docente.")
+d.tag(s, "VOTO", "green", w=1.3)
+d.box(s, 1.31, 1.9, 4.6, 4.6, WHITE, line="C9D6E2", adj=0.04)
+d.fit_image(s, "/tmp/w/qr_voto.png", 1.46, 2.05, 4.3, 4.3)
+d.card(s, 6.3, 1.9, 6.55, 3.3, "green", "Come si vota", [
+    {"t": "inquadra il QR code o apri il link", "bullet": "num"},
+    {"t": "scegli il tuo nome (una volta sola)", "bullet": "num"},
+    {"t": "dopo ogni esibizione: voto da 0 a 5 per categoria", "bullet": "num"},
+    {"t": "hai 20 secondi; il tuo gruppo non si vota", "bullet": "num"}], size=17, head_size=19)
+d.text(s, 6.3, 5.45, 6.55, 1.0, [
+    {"t": "www.bosmart.it/ITS/EMBT04/XMAS/votazione_server", "size": 18, "bold": True, "color": NAVY},
+    {"t": "index.html", "size": 15, "color": GREY}])
+
 # ---------------------------------------------------------------- kahoot
 s = d.new("Kahoot: ripassiamo il corso", notes=
     "Ultimi 15 minuti. Domande sul corso di elettronica e su quanto fatto con Arduino (lezioni 1 e 2 e matrice LED). "
