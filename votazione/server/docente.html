@@ -163,7 +163,15 @@ $('resetv').onclick=()=>ask('Cancellare tutti i voti? Gruppi e categorie restano
 $('reset').onclick=()=>ask('Cancellare gruppi, voti e classifica?',()=>call('reset'));
 $('copy').onclick=async()=>{const t='Christmas Arduino Contest - classifica\n'+rank().map((s,k)=>`${k+1}. ${s.name}: ${f1(s.tot)} (${S.cats.map((c,ci)=>c+' '+f1(s.avg[ci])).join(', ')})`).join('\n');try{await navigator.clipboard.writeText(t);note('Risultati copiati.','msg')}catch(e){note('Copia non riuscita.')}};
 if(pw)call('admin');
-setInterval(()=>{if(pw&&!$('panel').hidden&&!['gn','gm','cats','timer'].includes(document.activeElement?.id))call('admin')},1500);
+// aggiornamento: 2 s durante il voto, 5 s altrimenti; in pausa con la pagina nascosta
+function poll(){
+  const live=S&&S.current&&S.current.remaining>0;
+  setTimeout(async()=>{
+    if(pw&&!document.hidden&&!$('panel').hidden&&!['gn','gm','cats','timer'].includes(document.activeElement?.id))await call('admin');
+    poll();
+  },live?2000:5000);
+}
+poll();
 }
 </script>
 </body>

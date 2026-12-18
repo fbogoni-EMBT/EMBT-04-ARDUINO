@@ -39,12 +39,19 @@
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S=null,me='',sc={},round=null,endAt=0,dur=20;
+let S=null,me='',sc={},round=null,endAt=0,dur=20,etag='',offset=0,timer=null,fails=0;
+const srvNow=()=>Date.now()/1000+offset;
+const rem=c=>c?Math.max(0,c.end-srvNow()):0;
 try{me=localStorage.getItem('xmas-me')||''}catch(e){}
 const keep=()=>{try{localStorage.setItem('xmas-me',me)}catch(e){}};
 const note=(t,cls='err')=>$('note').innerHTML=t?`<div class="${cls}">${esc(t)}</div>`:'';
 async function api(body){
-  const r=await fetch('api.php',{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  const h={'Content-Type':'application/json'};
+  if(!body&&etag)h['If-None-Match']=etag;
+  const r=await fetch('api.php',{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  const t=parseFloat(r.headers.get('X-Now'));if(t)offset=t-Date.now()/1000;   // orologio del server
+  if(r.status===304)return null;                                              // stato invariato
+  if(!body)etag=r.headers.get('ETag')||'';
   const j=await r.json();if(!r.ok)throw new Error(j.error||'Errore');return j;
 }
 let lastList='';
@@ -62,11 +69,11 @@ function render(){
   $('login').hidden=!!p;$('main').hidden=!p;
   if(!p){renderLogin();return}
   $('me').textContent=me;
-  const c=S.current,live=c&&c.remaining>0;
+  const c=S.current,live=rem(c)>0;
   const mine=c&&c.group===p.group,voted=c&&c.voted.includes(me);
   if(live&&!mine&&!voted){
     if(round!==c.group){round=c.group;sc={};note('')}
-    endAt=performance.now()+c.remaining*1000;dur=c.duration;
+    endAt=performance.now()+rem(c)*1000;dur=c.duration;
     $('wait').hidden=true;$('vote').hidden=false;
     $('gname').textContent=c.name;
     if(!$('ballot').dataset.g||$('ballot').dataset.g!=String(c.group)||$('ballot').childElementCount===0)drawBallot();
@@ -87,6 +94,7 @@ function tick(){
     $('clock').textContent=Math.ceil(left);$('clock').className='clock'+(left<=0?' end':'');
     $('bar').style.width=(left/dur*100)+'%';
     $('send').disabled=left<=0;
+    if(left<=0&&S.current&&round!==null)render();
   }
   requestAnimationFrame(tick);
 }
@@ -99,8 +107,23 @@ $('send').onclick=async()=>{
   catch(e){note(e.message)}
   $('send').disabled=false;
 };
-async function load(){try{S=await api();render()}catch(e){note('Server non raggiungibile: riprovo…')}}
-load();setInterval(load,1500);requestAnimationFrame(tick);
+// aggiornamenti diradati per non sovraccaricare il server: 4 s durante il voto, 5 s in attesa,
+// in pausa con la pagina nascosta, attesa crescente in caso di errore
+function schedule(){
+  clearTimeout(timer);
+  if(document.hidden)return;
+  const p=S&&S.people.find(x=>x.name===me),c=S&&S.current;
+  const voting=p&&rem(c)>0&&c.group!==p.group&&!c.voted.includes(me);
+  let d=(voting?4000:5000)*Math.pow(2,Math.min(fails,2));
+  timer=setTimeout(load,d+Math.random()*1000);
+}
+async function load(){
+  try{const j=await api();if(j)S=j;fails=0;if($('note').textContent.startsWith('Server'))note('');render()}
+  catch(e){fails++;note('Server non raggiungibile: riprovo…')}
+  schedule();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();else clearTimeout(timer)});
+load();requestAnimationFrame(tick);
 }
 </script>
 </body>

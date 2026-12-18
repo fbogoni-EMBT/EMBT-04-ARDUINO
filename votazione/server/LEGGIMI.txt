@@ -1,4 +1,4 @@
-Christmas Arduino Contest - votazione a turni dal banco (REV02)
+Christmas Arduino Contest - votazione a turni dal banco (REV03)
 
 Requisiti: web server con PHP 7.4 o successivo (Apache, nginx+PHP, hosting condiviso).
 
@@ -31,3 +31,8 @@ Note
   usarlo dopo le prove. "Azzera tutto" cancella anche i gruppi.
 - Per aggiornare un server gia' in uso basta sostituire api.php e docente.html: i gruppi restano.
 - Il QR code usa una libreria da cdnjs.cloudflare.com: se la rete la blocca, resta il link.
+
+Carico sul server (REV03)
+- Gli studenti aggiornano la pagina ogni 5 s circa (4 s durante il voto), il docente ogni 2-5 s;
+  le pagine nascoste non interrogano il server. Con 35 studenti sono circa 7 richieste al secondo.
+- Se il voto parte, gli studenti lo vedono entro circa 5 s: con il timer a 20 s restano almeno 15 s.
