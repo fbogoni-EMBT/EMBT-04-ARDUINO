@@ -72,7 +72,8 @@
 <p><a id="link"></a></p>
 </div>
 </div>
-<div class="row"><button class="b ghost" id="reset">Azzera tutto</button></div>
+<div class="row"><button class="b ghost" id="resetv">Azzera voti</button><button class="b ghost" id="reset">Azzera tutto</button></div>
+<p class="mute">Azzera voti: cancella voti e classifica, tiene gruppi, categorie e timer. Azzera tutto: cancella anche i gruppi.</p>
 </details>
 </div>
 </main>
@@ -158,6 +159,7 @@ $('add').onclick=()=>{
 $('savecats').onclick=()=>call('setCats',{cats:$('cats').value.split('\n')});
 $('reveal').onclick=()=>call('show',{value:true});
 $('hide').onclick=()=>call('show',{value:false});
+$('resetv').onclick=()=>ask('Cancellare tutti i voti? Gruppi e categorie restano.',()=>call('resetVotes'));
 $('reset').onclick=()=>ask('Cancellare gruppi, voti e classifica?',()=>call('reset'));
 $('copy').onclick=async()=>{const t='Christmas Arduino Contest - classifica\n'+rank().map((s,k)=>`${k+1}. ${s.name}: ${f1(s.tot)} (${S.cats.map((c,ci)=>c+' '+f1(s.avg[ci])).join(', ')})`).join('\n');try{await navigator.clipboard.writeText(t);note('Risultati copiati.','msg')}catch(e){note('Copia non riuscita.')}};
 if(pw)call('admin');

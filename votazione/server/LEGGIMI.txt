@@ -1,4 +1,4 @@
-Christmas Arduino Contest - votazione a turni dal banco (REV01)
+Christmas Arduino Contest - votazione a turni dal banco (REV02)
 
 Requisiti: web server con PHP 7.4 o successivo (Apache, nginx+PHP, hosting condiviso).
 
@@ -27,5 +27,7 @@ Alla fine
 
 Note
 - I voti sono in data/voti.json.php (se aperto dal browser non mostra nulla).
-- "Azzera tutto" cancella gruppi e voti.
+- "Azzera voti" (in Preparazione) cancella voti e classifica e tiene gruppi, categorie e timer:
+  usarlo dopo le prove. "Azzera tutto" cancella anche i gruppi.
+- Per aggiornare un server gia' in uso basta sostituire api.php e docente.html: i gruppi restano.
 - Il QR code usa una libreria da cdnjs.cloudflare.com: se la rete la blocca, resta il link.
