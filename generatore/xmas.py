@@ -81,34 +81,65 @@ d.card(s, 7.28, 4.4, 5.57, 2.2, "green", "Consegna (non valutata)", [
 
 # ---------------------------------------------------------------- hardware
 s = d.new("Materiale e collegamenti", notes=
-    "Il modulo microfono ha un'uscita analogica AO: un'onda sonora centrata a circa metà alimentazione. "
-    "Se il modulo ha anche l'uscita digitale DO (con trimmer), non serve: si usa solo AO. "
-    "Alimentare il modulo dal pin 5V della scheda.")
-d.block(s, 1.31, 2.3, 2.6, 1.4, "orange", ["Microfono", "modulo analogico", "uscita AO"])
+    "Microfono: Adafruit MAX4466 (Electret Microphone Amplifier with Adjustable Gain, prodotto 1063). "
+    "Ha tre pin: OUT, GND, VCC. Si alimenta dal pin 3.3V della scheda, che Adafruit indica come l'alimentazione meno rumorosa; "
+    "funziona anche a 5 V. Nessun componente esterno: l'uscita va direttamente su A0.")
+d.block(s, 1.31, 2.3, 2.6, 1.4, "orange", ["Microfono", "Adafruit MAX4466", "uscita OUT"])
 d.arrow(s, 3.91, 3.0, 5.11, 3.0)
 d.text(s, 3.85, 2.55, 1.35, 0.4, [{"t": "A0", "size": 15, "bold": True, "align": "c", "color": NAVY}])
 d.block(s, 5.11, 2.3, 2.9, 1.4, "blue", ["Arduino UNO R4 WiFi", "ADC a 10 bit", "sketch XMAS"])
 d.arrow(s, 8.01, 3.0, 9.21, 3.0)
 d.block(s, 9.21, 2.3, 3.64, 1.4, "green", ["Matrice LED 12 × 8", "96 LED rossi", "+ LED di bordo D13"])
 d.table(s, 1.31, 4.2, 6.6, [
-    ["Microfono", "Arduino"],
-    ["VCC", "5V"],
+    ["MAX4466", "Arduino"],
+    ["VCC", "3.3V (consigliato) o 5V"],
     ["GND", "GND"],
-    ["AO (uscita analogica)", "A0"],
+    ["OUT", "A0"],
 ], size=15, row_h=0.45)
 d.card(s, 8.3, 4.2, 4.55, 1.8, "orange", "Materiale", [
     "Arduino UNO R4 WiFi e cavo USB",
-    "modulo microfono e 3 cavetti",
+    "Adafruit MAX4466 e 3 cavetti",
     "telefono o PC per il brano"], size=15, head_size=17)
+
+# ---------------------------------------------------------------- MAX4466
+s = d.new("Il microfono: Adafruit MAX4466", notes=
+    "Il modulo unisce una capsula electret e l'amplificatore operazionale MAX4466. Il guadagno si regola con il trimmer "
+    "sul retro della scheda, da 25x a 125x, con un piccolo cacciavite a taglio. Ruotare di poco alla volta e guardare l'effetto "
+    "sul Serial Plotter. Prima si regola il guadagno in hardware, poi si rifiniscono OFFSET_RUMORE e AMP_MAX (o LOG_MAX) nello sketch. "
+    "Uscita rail-to-rail: con guadagno troppo alto il segnale tocca 0 e il fondo scala e la barra resta sempre piena. "
+    "Fonte: Adafruit, Microphone Amplifier Breakout (learn.adafruit.com).")
+d.tag(s, "HARDWARE", "orange", w=1.89)
+# scheda disegnata: capsula, trimmer, tre pin
+d.box(s, 1.31, 2.0, 3.3, 3.9, "1F3A93", adj=0.06)
+cap = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(2.11), Inches(2.3), Inches(1.7), Inches(1.7))
+cap.fill.solid(); cap.fill.fore_color.rgb = rgb("B8B8B8"); cap.line.color.rgb = rgb("6B6B6B"); cap.shadow.inherit = False
+d.text(s, 1.31, 4.05, 3.3, 0.35, [{"t": "capsula electret", "size": 12, "color": WHITE, "align": "c"}])
+for i, pin in enumerate(["OUT", "GND", "VCC"]):
+    x = 1.71 + i * 0.95
+    d.box(s, x, 4.6, 0.6, 0.6, "D4AF37", adj=0.5)
+    d.text(s, x - 0.2, 5.25, 1.0, 0.4, [{"t": pin, "size": 14, "bold": True, "color": WHITE, "align": "c"}])
+d.text(s, 1.31, 6.0, 3.3, 0.4, [{"t": "trimmer del guadagno: sul retro", "size": 13, "color": GREY, "align": "c"}])
+d.card(s, 4.95, 2.0, 3.85, 3.9, "blue", "Caratteristiche", [
+    "alimentazione da 2,4 V a 5 V",
+    "a riposo l'uscita sta a VCC/2: ≈ 1,65 V a 3,3 V (≈ 338 sull'ADC)",
+    "uscita rail-to-rail, fino a VCC picco-picco",
+    "guadagno regolabile da 25x a 125x"], size=15, head_size=17)
+d.card(s, 9.05, 2.0, 3.8, 3.9, "green", "Regolare il guadagno", [
+    {"t": "trimmer a metà corsa, brano al volume dell'esibizione", "bullet": "num"},
+    {"t": "guardare l'ampiezza sul Serial Plotter", "bullet": "num"},
+    {"t": "barra sempre piena o segnale che tocca 0 e 1023: ridurre", "bullet": "num"},
+    {"t": "barra quasi ferma: aumentare", "bullet": "num"},
+    {"t": "poi rifinire OFFSET_RUMORE e AMP_MAX", "bullet": "num"}], size=14, head_size=17)
+d.text(s, 4.95, 6.05, 7.9, 0.4, [{"t": "Piccolo cacciavite a taglio, pochi gradi alla volta: il trimmer è delicato.", "size": 14, "color": GREY}])
 
 # ---------------------------------------------------------------- segnale
 s = d.new("Il segnale del microfono", notes=
     "Il microfono non restituisce il volume: restituisce l'onda sonora, che oscilla attorno a un valore centrale "
-    "(circa metà alimentazione, cioè circa 512 con l'ADC a 10 bit). Più il suono è forte, più l'onda si allarga. "
+    "(metà alimentazione: circa 338 a 3,3 V, circa 512 a 5 V, con l'ADC a 10 bit). Più il suono è forte, più l'onda si allarga. "
     "Per avere il volume si misura l'ampiezza picco-picco in una finestra breve: 50 ms sono 20 misure al secondo, "
     "abbastanza per seguire il ritmo e per l'occhio (che percepisce variazioni fino a circa 20 Hz).")
 d.card(s, 1.31, 1.95, 5.57, 4.3, "blue", "Cosa arriva su A0", [
-    "un'onda che oscilla attorno a metà alimentazione (≈ 512)",
+    "un'onda che oscilla attorno a VCC/2 (≈ 338 a 3,3 V)",
     "suono forte → oscillazione ampia",
     "silenzio → solo rumore di fondo",
     "un singolo campione non dice quanto è forte il suono"], size=16)
@@ -215,7 +246,7 @@ s = d.new("Taratura con il Serial Plotter", notes=
 d.tag(s, "TARATURA", "green", w=1.89)
 for i, (h, b) in enumerate([
         ("Silenzio", "alzare OFFSET_RUMORE finché l'ampiezza resta vicino a 0"),
-        ("Brano", "riprodurre il brano al volume dell'esibizione"),
+        ("Brano", "riprodurre il brano e regolare il trimmer del MAX4466"),
         ("Livello", "regolare AMP_MAX (o LOG_MAX) finché nei punti forti si arriva a 96 senza restarci"),
         ("Colpo", "regolare FATTORE_COLPO finché il colpo segue la battuta"),
         ("Annotare", "scrivere i valori scelti negli appunti di gruppo")]):

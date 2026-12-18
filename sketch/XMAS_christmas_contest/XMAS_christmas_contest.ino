@@ -4,13 +4,16 @@
  * Title    : Matrice LED a ritmo di musica (scala lineare o logaritmica)
  * Author   : Fabrizio Bogoni (Bosmart)
  * Date     : 2026-12-17
- * Revision : 01
- * Hardware : Arduino UNO R4 WiFi + modulo microfono analogico
+ * Revision : 02
+ * Hardware : Arduino UNO R4 WiFi + microfono Adafruit MAX4466 (guadagno regolabile)
  * Notes    : unisce CHRISTMAS_MATRIX_LED e CHRISTMAS_LOGARITMIC_MATRIX_LED (2025).
  *            REV01: PIN_LED rinominata PIN_LED_VOLUME (PIN_LED e' una macro del core R4).
+ *            REV02: microfono MAX4466 alimentato a 3,3 V.
  *
  *            Collegamenti:
- *              microfono VCC -> 5V    microfono GND -> GND    microfono AO -> A0
+ *              MAX4466 VCC -> 3.3V (meno rumore; funziona anche a 5V)
+ *              MAX4466 GND -> GND     MAX4466 OUT -> A0
+ *              Guadagno 25x...125x: trimmer sul retro, si regola prima dei parametri.
  *
  *            Funzionamento (si ripete a ogni loop, circa 20 volte al secondo):
  *              1. ACQUISIZIONE : per FINESTRA_MS si legge A0 e si tengono minimo e massimo
@@ -35,7 +38,7 @@
 // =====================================================================
 //  PARAMETRI DA REGOLARE
 // =====================================================================
-const int PIN_MIC   = A0;           // uscita analogica (AO) del microfono
+const int PIN_MIC   = A0;           // uscita OUT del MAX4466
 const int PIN_LED_VOLUME   = LED_BUILTIN;  // LED di bordo (D13), luminosita' = volume
 
 const unsigned long FINESTRA_MS = 50;  // durata di ogni acquisizione [ms]
