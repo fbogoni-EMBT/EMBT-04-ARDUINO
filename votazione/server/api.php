@@ -5,11 +5,12 @@
  * Title    : Server della votazione a turni (voti da 0 a 5, timer)
  * Author   : Fabrizio Bogoni (Bosmart)
  * Date     : 2026-12-18
- * Revision : 01
+ * Revision : 02
  * Hardware : web server con PHP 7.4 o successivo
  * Notes    : cambiare ADMIN_PASSWORD prima dell'uso.
  *            REV01: il docente sceglie il gruppo appena esibito; gli altri studenti danno
  *            un voto da 0 a 5 per categoria entro TIMER secondi (predefinito 20).
+ *            REV02: azione resetVotes (cancella voti e turni, tiene gruppi, categorie e timer).
  *            I dati stanno in data/voti.json.php: la cartella data deve essere scrivibile.
  */
 
@@ -123,6 +124,7 @@ switch ($action) {
     if ($S['current'] !== null) $S['rounds'][$S['current']]['end'] = min($S['rounds'][$S['current']]['end'], $now);
     break;
   case 'show':  $S['shown'] = (bool)($in['value'] ?? false); break;
+  case 'resetVotes': $S['rounds'] = []; $S['votes'] = []; $S['current'] = null; $S['shown'] = false; break;
   case 'reset': $S = fresh(); break;
   default: fail('Azione sconosciuta.');
 }
