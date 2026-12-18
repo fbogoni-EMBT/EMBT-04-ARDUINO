@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<title>Vota il Christmas Arduino Contest</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="w"><h1>Christmas Arduino Contest</h1><p>Vota un gruppo per categoria. Il tuo gruppo non si può votare.</p></div></header>
+<main class="w">
+<div id="note"></div>
+<div class="card" id="closed" hidden><p class="big">La votazione non è aperta</p><p class="mute">Aspetta il via del docente: la pagina si aggiorna da sola.</p></div>
+<div class="card" id="done" hidden><p class="big">Grazie, il tuo voto è registrato 🎄</p><p class="mute">La classifica sarà mostrata alla fine.</p></div>
+<div class="card" id="form" hidden>
+<h2>Chi sei?</h2>
+<label for="who">Scegli il tuo nome</label>
+<select id="who"></select>
+<div id="ballot"></div>
+<div class="row" id="vrow" hidden><button class="b red" id="cast">Conferma il voto</button></div>
+</div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=null,pick={},sent=false;
+try{sent=localStorage.getItem('xmas-voted')==='1'}catch(e){}
+const api=async(body)=>{const r=await fetch('api.php',{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||'Errore');return j};
+const note=(t,cls='err')=>$('note').innerHTML=t?`<div class="${cls}">${esc(t)}</div>`:'';
+function render(){
+  $('done').hidden=!sent;
+  $('closed').hidden=sent||S.open;
+  $('form').hidden=sent||!S.open;
+  if(sent||!S.open)return;
+  const cur=$('who').value;
+  $('who').innerHTML='<option value="">— scegli —</option>'+S.people.map(p=>`<option value="${esc(p.name)}" ${p.voted?'disabled':''}>${esc(p.name)}${p.voted?' (ha già votato)':''}</option>`).join('');
+  if(cur&&S.people.some(p=>p.name===cur&&!p.voted))$('who').value=cur;
+  const me=S.people.find(p=>p.name===$('who').value);
+  if(!me){$('ballot').innerHTML='';$('vrow').hidden=true;return}
+  const others=S.groups.map((g,i)=>({g,i})).filter(o=>o.i!==me.group);
+  $('ballot').innerHTML=S.cats.map((c,ci)=>`<div class="cat"><h3>${esc(c)}</h3><div class="opts">${others.map(o=>`<button data-c="${ci}" data-g="${o.i}" aria-pressed="${pick[ci]===o.i}">${esc(o.g.name)}</button>`).join('')}</div></div>`).join('');
+  $('ballot').querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{pick[b.dataset.c]=+b.dataset.g;render()});
+  $('vrow').hidden=false;
+}
+$('who').onchange=()=>{pick={};render()};
+$('cast').onclick=async()=>{
+  if(S.cats.some((c,ci)=>pick[ci]===undefined)){note('Scegli un gruppo in ogni categoria.');return}
+  $('cast').disabled=true;
+  try{await api({action:'vote',who:$('who').value,picks:S.cats.map((c,ci)=>pick[ci])});sent=true;try{localStorage.setItem('xmas-voted','1')}catch(e){}note('')}
+  catch(e){note(e.message)}
+  $('cast').disabled=false;load();
+};
+async function load(){try{S=await api();render()}catch(e){note('Server non raggiungibile: riprova tra poco.')}}
+load();setInterval(()=>{if(!sent&&!$('who').value)load()},4000);
+}
+</script>
+</body>
+</html>
