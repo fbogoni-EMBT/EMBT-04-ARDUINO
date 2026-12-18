@@ -42,3 +42,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .dlg .card{max-width:420px}
 #qr{background:#fff;padding:12px;border-radius:12px;width:max-content}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .8s}}
+.clock{font:600 clamp(56px,12vw,110px)/1 Fredoka,Inter,sans-serif;color:var(--red);text-align:center;margin:6px 0}
+.clock.end{color:var(--mute)}
+.track{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--red)}
+.score{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.score button{font:600 20px Fredoka,Inter,sans-serif;min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.score button[aria-pressed=true]{background:var(--pine);border-color:var(--pine);color:#fff}
+.gbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.gbtn:first-child{border-top:0}
+table.r{width:100%;border-collapse:collapse}
+table.r th,table.r td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center}
+table.r th:first-child,table.r td:first-child{text-align:left}

@@ -1,60 +1,99 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<title>Vota il Christmas Arduino Contest</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vota il Christmas Arduino Contest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><div class="w"><h1>Christmas Arduino Contest</h1><p>Vota un gruppo per categoria. Il tuo gruppo non si può votare.</p></div></header>
+<header><div class="w"><h1>Christmas Arduino Contest</h1><p>Dopo ogni esibizione dai un voto da 0 a 5 per ogni categoria.</p></div></header>
 <main class="w">
 <div id="note"></div>
-<div class="card" id="closed" hidden><p class="big">La votazione non è aperta</p><p class="mute">Aspetta il via del docente: la pagina si aggiorna da sola.</p></div>
-<div class="card" id="done" hidden><p class="big">Grazie, il tuo voto è registrato 🎄</p><p class="mute">La classifica sarà mostrata alla fine.</p></div>
-<div class="card" id="form" hidden>
+
+<div class="card" id="login" hidden>
 <h2>Chi sei?</h2>
 <label for="who">Scegli il tuo nome</label>
 <select id="who"></select>
+<div class="row"><button class="b" id="ok">Conferma</button></div>
+</div>
+
+<div id="main" hidden>
+<p class="mute">Stai votando come <b id="me"></b> · <a href="#" id="change">non sei tu?</a></p>
+
+<div class="card" id="wait"><p class="big">Aspetta il prossimo gruppo</p><p class="mute" id="waitsub">La pagina si aggiorna da sola.</p></div>
+
+<div class="card" id="vote" hidden>
+<p class="mute">Ora si vota</p>
+<p class="big" id="gname"></p>
+<div class="clock" id="clock"></div>
+<div class="track"><i id="bar"></i></div>
 <div id="ballot"></div>
-<div class="row" id="vrow" hidden><button class="b red" id="cast">Conferma il voto</button></div>
+<div class="row"><button class="b red" id="send">Invia il voto</button></div>
+</div>
 </div>
 </main>
 <script>
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S=null,pick={},sent=false;
-try{sent=localStorage.getItem('xmas-voted')==='1'}catch(e){}
-const api=async(body)=>{const r=await fetch('api.php',{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});const j=await r.json();if(!r.ok)throw new Error(j.error||'Errore');return j};
+let S=null,me='',sc={},round=null,endAt=0,dur=20;
+try{me=localStorage.getItem('xmas-me')||''}catch(e){}
+const keep=()=>{try{localStorage.setItem('xmas-me',me)}catch(e){}};
 const note=(t,cls='err')=>$('note').innerHTML=t?`<div class="${cls}">${esc(t)}</div>`:'';
-function render(){
-  $('done').hidden=!sent;
-  $('closed').hidden=sent||S.open;
-  $('form').hidden=sent||!S.open;
-  if(sent||!S.open)return;
-  const cur=$('who').value;
-  $('who').innerHTML='<option value="">— scegli —</option>'+S.people.map(p=>`<option value="${esc(p.name)}" ${p.voted?'disabled':''}>${esc(p.name)}${p.voted?' (ha già votato)':''}</option>`).join('');
-  if(cur&&S.people.some(p=>p.name===cur&&!p.voted))$('who').value=cur;
-  const me=S.people.find(p=>p.name===$('who').value);
-  if(!me){$('ballot').innerHTML='';$('vrow').hidden=true;return}
-  const others=S.groups.map((g,i)=>({g,i})).filter(o=>o.i!==me.group);
-  $('ballot').innerHTML=S.cats.map((c,ci)=>`<div class="cat"><h3>${esc(c)}</h3><div class="opts">${others.map(o=>`<button data-c="${ci}" data-g="${o.i}" aria-pressed="${pick[ci]===o.i}">${esc(o.g.name)}</button>`).join('')}</div></div>`).join('');
-  $('ballot').querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{pick[b.dataset.c]=+b.dataset.g;render()});
-  $('vrow').hidden=false;
+async function api(body){
+  const r=await fetch('api.php',{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||'Errore');return j;
 }
-$('who').onchange=()=>{pick={};render()};
-$('cast').onclick=async()=>{
-  if(S.cats.some((c,ci)=>pick[ci]===undefined)){note('Scegli un gruppo in ogni categoria.');return}
-  $('cast').disabled=true;
-  try{await api({action:'vote',who:$('who').value,picks:S.cats.map((c,ci)=>pick[ci])});sent=true;try{localStorage.setItem('xmas-voted','1')}catch(e){}note('')}
+function renderLogin(){
+  $('who').innerHTML='<option value="">— scegli —</option>'+S.people.map(p=>`<option>${esc(p.name)}</option>`).join('');
+}
+function render(){
+  const p=S.people.find(x=>x.name===me);
+  $('login').hidden=!!p;$('main').hidden=!p;
+  if(!p){renderLogin();return}
+  $('me').textContent=me;
+  const c=S.current,live=c&&c.remaining>0;
+  const mine=c&&c.group===p.group,voted=c&&c.voted.includes(me);
+  if(live&&!mine&&!voted){
+    if(round!==c.group){round=c.group;sc={};note('')}
+    endAt=performance.now()+c.remaining*1000;dur=c.duration;
+    $('wait').hidden=true;$('vote').hidden=false;
+    $('gname').textContent=c.name;
+    if(!$('ballot').dataset.g||$('ballot').dataset.g!=String(c.group)||$('ballot').childElementCount===0)drawBallot();
+  }else{
+    round=null;$('vote').hidden=true;$('wait').hidden=false;
+    $('waitsub').textContent=mine&&live?'Il tuo gruppo è in votazione: tu non voti.':voted&&live?'Voto inviato. Aspetta il prossimo gruppo.':'La pagina si aggiorna da sola.';
+    $('ballot').dataset.g='';
+  }
+}
+function drawBallot(){
+  $('ballot').dataset.g=String(S.current.group);
+  $('ballot').innerHTML=S.cats.map((c,ci)=>`<div class="cat"><h3>${esc(c)}</h3><div class="score">${[0,1,2,3,4,5].map(v=>`<button data-c="${ci}" data-v="${v}" aria-pressed="${sc[ci]===v}">${v}</button>`).join('')}</div></div>`).join('');
+  $('ballot').querySelectorAll('.score button').forEach(b=>b.onclick=()=>{sc[b.dataset.c]=+b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+}
+function tick(){
+  if(!$('vote').hidden){
+    const left=Math.max(0,(endAt-performance.now())/1000);
+    $('clock').textContent=Math.ceil(left);$('clock').className='clock'+(left<=0?' end':'');
+    $('bar').style.width=(left/dur*100)+'%';
+    $('send').disabled=left<=0;
+  }
+  requestAnimationFrame(tick);
+}
+$('ok').onclick=()=>{if($('who').value){me=$('who').value;keep();render()}};
+$('change').onclick=e=>{e.preventDefault();me='';keep();render()};
+$('send').onclick=async()=>{
+  if(S.cats.some((c,ci)=>sc[ci]===undefined)){note('Dai un voto a ogni categoria.');return}
+  $('send').disabled=true;
+  try{await api({action:'vote',who:me,group:S.current.group,scores:S.cats.map((c,ci)=>sc[ci])});note('Voto inviato, grazie!','msg');S.current.voted.push(me);render()}
   catch(e){note(e.message)}
-  $('cast').disabled=false;load();
+  $('send').disabled=false;
 };
-async function load(){try{S=await api();render()}catch(e){note('Server non raggiungibile: riprova tra poco.')}}
-load();setInterval(()=>{if(!sent&&!$('who').value)load()},4000);
+async function load(){try{S=await api();render()}catch(e){note('Server non raggiungibile: riprovo…')}}
+load();setInterval(load,1500);requestAnimationFrame(tick);
 }
 </script>
 </body>

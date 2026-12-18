@@ -1,20 +1,29 @@
-Christmas Arduino Contest - votazione dal banco
+Christmas Arduino Contest - votazione a turni dal banco (REV01)
 
 Requisiti: web server con PHP 7.4 o successivo (Apache, nginx+PHP, hosting condiviso).
 
 Installazione
-1. Aprire api.php e cambiare ADMIN_PASSWORD (riga 15 circa).
+1. Aprire api.php e cambiare ADMIN_PASSWORD.
 2. Caricare tutta la cartella sul server, compresa la sottocartella data.
 3. La cartella data deve essere scrivibile dal server (permessi 775 o 777 sull'hosting).
 
-Uso
-- Docente: apri  .../docente.html  (password di api.php)
-    1. inserisci gruppi e componenti, controlla le categorie
-    2. proietta il QR code o il link per gli studenti
-    3. "Apri il voto"; il contatore mostra chi manca
-    4. "Chiudi il voto" e poi "Mostra la classifica"
-- Studenti: aprono  .../index.html  dal telefono o dal PC, scelgono il proprio nome e votano.
-  Il proprio gruppo non compare; un nome che ha già votato è bloccato.
+Prima della lezione (pagina docente: .../docente.html)
+- "Preparazione" (in fondo): inserire gruppi e componenti, controllare le categorie.
+- Proiettare il QR code o il link: gli studenti aprono .../index.html e scelgono il proprio nome
+  una volta sola (il browser lo ricorda).
+
+Durante le esibizioni
+1. Il gruppo si esibisce.
+2. Il docente preme "Avvia voto" accanto al gruppo: parte il timer (20 s, modificabile).
+3. Gli altri studenti danno un voto da 0 a 5 per ogni categoria e premono "Invia il voto".
+   I componenti del gruppo non votano. Dopo il timer il server non accetta piu' voti.
+4. Alla fine del timer la pagina docente mostra le medie del gruppo e chi non ha votato.
+   "Ripeti" rifa' il voto di un gruppo (i voti precedenti si cancellano).
+
+Alla fine
+- "Mostra la classifica": podio, barre e tabella con le medie per categoria.
+  Punteggio = somma delle medie delle categorie (massimo 5 x numero di categorie).
+- "Copia i risultati" copia la classifica come testo.
 
 Note
 - I voti sono in data/voti.json.php (se aperto dal browser non mostra nulla).

@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<title>Docente · Christmas Arduino Contest</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docente · Christmas Arduino Contest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-<header><div class="w"><h1>Christmas Arduino Contest · docente</h1><p>Gruppi, apertura del voto e classifica.</p></div></header>
+<header><div class="w"><h1>Christmas Arduino Contest · docente</h1><p>Dopo ogni esibizione scegli il gruppo e avvia il voto.</p></div></header>
 <main class="w">
 <div id="note"></div>
 <div class="card" id="login">
@@ -23,34 +23,20 @@
 <div id="panel" hidden>
 <div class="grid">
 <div class="card">
-<h2>Votazione <span class="pill" id="status"></span></h2>
-<p class="big" id="count"></p>
-<p class="mute" id="missing"></p>
-<div class="row"><button class="b" id="open">Apri il voto</button><button class="b ghost" id="close">Chiudi il voto</button></div>
+<h2>Esibizioni</h2>
+<div id="glist"></div>
+<label for="timer">Durata del voto [s]</label>
+<div class="row" style="margin-top:0"><input id="timer" type="number" min="5" max="120" style="max-width:120px"><button class="b ghost" id="savetimer">Salva</button></div>
 </div>
-<div class="card">
-<h2>Link per gli studenti</h2>
-<div id="qr"></div>
-<p><a id="link"></a></p>
-</div>
-</div>
-
-<div class="grid">
-<div class="card">
-<h2>Nuovo gruppo</h2>
-<label for="gn">Nome del gruppo</label>
-<input id="gn" placeholder="Es. Le renne saldate">
-<label for="gm">Componenti, uno per riga (massimo 3)</label>
-<textarea id="gm"></textarea>
-<div class="row"><button class="b" id="add">Aggiungi gruppo</button></div>
-</div>
-<div class="card"><h2>Gruppi</h2><div id="glist"></div></div>
-<div class="card">
-<h2>Categorie</h2>
-<label for="cats">Una per riga</label>
-<textarea id="cats"></textarea>
-<div class="row"><button class="b ghost" id="savecats">Salva categorie</button></div>
-<p class="mute">Gruppi e categorie si cambiano solo prima del primo voto.</p>
+<div class="card" id="live">
+<h2>Voto in corso</h2>
+<p class="big" id="lname">Nessun gruppo</p>
+<div class="clock end" id="clock">–</div>
+<div class="track"><i id="bar" style="width:0"></i></div>
+<p class="big" id="lcount"></p>
+<p class="mute" id="lmiss"></p>
+<div class="row"><button class="b ghost" id="stop">Chiudi subito</button></div>
+<div id="lres"></div>
 </div>
 </div>
 
@@ -58,10 +44,36 @@
 <div class="row">
 <button class="b gold" id="reveal">Mostra la classifica</button>
 <button class="b ghost" id="hide">Nascondi la classifica</button>
-<button class="b ghost" id="undo">Annulla l'ultimo voto</button>
 <button class="b ghost" id="copy">Copia i risultati</button>
-<button class="b ghost" id="reset">Azzera tutto</button>
 </div>
+
+<details class="card" id="setup" style="margin-top:16px">
+<summary class="big">Preparazione: gruppi, categorie, link</summary>
+<div class="grid" style="margin-top:12px">
+<div>
+<h2>Nuovo gruppo</h2>
+<label for="gn">Nome del gruppo</label>
+<input id="gn" placeholder="Es. Le renne saldate">
+<label for="gm">Componenti, uno per riga (massimo 3)</label>
+<textarea id="gm"></textarea>
+<div class="row"><button class="b" id="add">Aggiungi gruppo</button></div>
+</div>
+<div><h2>Gruppi</h2><div id="gedit"></div></div>
+<div>
+<h2>Categorie</h2>
+<label for="cats">Una per riga</label>
+<textarea id="cats"></textarea>
+<div class="row"><button class="b ghost" id="savecats">Salva categorie</button></div>
+<p class="mute">Gruppi e categorie si cambiano solo prima del primo voto.</p>
+</div>
+<div>
+<h2>Link per gli studenti</h2>
+<div id="qr"></div>
+<p><a id="link"></a></p>
+</div>
+</div>
+<div class="row"><button class="b ghost" id="reset">Azzera tutto</button></div>
+</details>
 </div>
 </main>
 <div class="dlg" id="dlg" hidden><div class="card"><p class="big" id="dq"></p><div class="row"><button class="b red" id="dyes">Sì</button><button class="b ghost" id="dno">Annulla</button></div></div></div>
@@ -69,67 +81,87 @@
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S=null,pw='';
+let S=null,pw='',endAt=0,dur=20;
 try{pw=sessionStorage.getItem('xmas-pw')||''}catch(e){}
 const note=(t,cls='err')=>$('note').innerHTML=t?`<div class="${cls}">${esc(t)}</div>`:'';
 const ask=(q,fn)=>{$('dq').textContent=q;$('dlg').hidden=false;$('dyes').onclick=()=>{$('dlg').hidden=true;fn()}};
 $('dno').onclick=()=>$('dlg').hidden=true;
+const f1=x=>Number(x).toLocaleString('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1});
 async function call(action,extra={}){
   try{
     const r=await fetch('api.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,password:pw,...extra}),cache:'no-store'});
     const j=await r.json();
     if(!r.ok){if(r.status===403){$('login').hidden=false;$('panel').hidden=true}throw new Error(j.error||'Errore')}
-    S=j;note('');render();return true;
+    S=j;if(action!=='admin')note('');render();return true;
   }catch(e){note(e.message);return false}
 }
 $('enter').onclick=async()=>{pw=$('pw').value;if(await call('admin')){try{sessionStorage.setItem('xmas-pw',pw)}catch(e){}}};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('enter').click()};
-
 const url=new URL('index.html',location.href).href;
 $('link').href=url;$('link').textContent=url;
 try{new QRCode($('qr'),{text:url,width:180,height:180})}catch(e){$('qr').hidden=true}
 
 function render(){
   $('login').hidden=true;$('panel').hidden=false;
-  const voted=S.votes.length,locked=voted>0;
-  $('status').textContent=S.open?'aperta':'chiusa';$('status').className='pill'+(S.open?' on':'');
-  $('count').textContent=`Hanno votato ${voted} su ${S.people.length}`;
-  const miss=S.people.filter(p=>!p.voted).map(p=>p.name);
-  $('missing').textContent=miss.length?'Mancano: '+miss.join(', '):'';
-  $('open').disabled=S.open||S.groups.length<2;$('close').disabled=!S.open;
-  $('glist').innerHTML=S.groupsFull.length?S.groupsFull.map((g,i)=>`<div class="g"><div><b>${esc(g.name)}</b><div class="mute">${g.members.map(esc).join(', ')}</div></div>${locked?'':`<button class="b ghost" data-del="${i}">Togli</button>`}</div>`).join(''):'<p class="mute">Nessun gruppo ancora.</p>';
-  $('glist').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const g=S.groupsFull.filter((x,i)=>i!==+b.dataset.del);call('setGroups',{groups:g})});
+  const started=S.results.some(r=>r.voted),c=S.current,live=c&&c.remaining>0;
+  // esibizioni
+  $('glist').innerHTML=S.groupsFull.length?S.results.map((r,i)=>`<div class="gbtn"><div><b>${esc(r.name)}</b><div class="mute">${r.voted?`votato: ${r.n} voti, media ${f1(r.tot)} / ${S.cats.length*5}`:'da votare'}</div></div><button class="b ${r.voted?'ghost':''}" data-go="${i}" ${live?'disabled':''}>${r.voted?'Ripeti':'Avvia voto'}</button></div>`).join(''):'<p class="mute">Inserisci i gruppi in "Preparazione", in fondo alla pagina.</p>';
+  $('glist').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const i=+b.dataset.go;const go=()=>call('start',{group:i});S.results[i].voted?ask(`Ripetere il voto di ${S.results[i].name}? I voti già dati si perdono.`,go):go()});
+  if(document.activeElement!==$('timer'))$('timer').value=S.timer;
+  // voto in corso
+  if(c){
+    $('lname').textContent=c.name;endAt=performance.now()+c.remaining*1000;dur=c.duration;
+    $('lcount').textContent=`Voti ricevuti: ${c.voted.length} su ${c.expected}`;
+    const miss=S.people.filter(p=>p.group!==c.group&&!c.voted.includes(p.name)).map(p=>p.name);
+    $('lmiss').textContent=live&&miss.length?'Mancano: '+miss.join(', '):'';
+    $('stop').disabled=!live;
+    const r=S.results[c.group];
+    $('lres').innerHTML=!live&&r.n?`<table class="r"><tr><th>Categoria</th><th>Media</th></tr>${S.cats.map((k,ci)=>`<tr><td>${esc(k)}</td><td>${f1(r.avg[ci])}</td></tr>`).join('')}<tr><td><b>Totale</b></td><td><b>${f1(r.tot)}</b></td></tr></table>`:'';
+  }else{$('lname').textContent='Nessun gruppo';$('lcount').textContent='';$('lmiss').textContent='';$('stop').disabled=true;$('lres').innerHTML=''}
+  // preparazione
+  $('gedit').innerHTML=S.groupsFull.length?S.groupsFull.map((g,i)=>`<div class="g"><div><b>${esc(g.name)}</b><div class="mute">${g.members.map(esc).join(', ')}</div></div>${started?'':`<button class="b ghost" data-del="${i}">Togli</button>`}</div>`).join(''):'<p class="mute">Nessun gruppo ancora.</p>';
+  $('gedit').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>call('setGroups',{groups:S.groupsFull.filter((x,i)=>i!==+b.dataset.del)}));
   if(document.activeElement!==$('cats'))$('cats').value=S.cats.join('\n');
-  $('cats').disabled=$('savecats').disabled=$('add').disabled=locked;
+  $('cats').disabled=$('savecats').disabled=$('add').disabled=started;
+  if(!S.groupsFull.length)$('setup').open=true;
   $('reveal').hidden=S.shown;$('hide').hidden=!S.shown;
   renderRank();
 }
-const rank=a=>[...a].sort((x,y)=>y.tot-x.tot||y.pct-x.pct);
+const rank=()=>S.results.filter(r=>r.voted&&r.n).sort((a,b)=>b.tot-a.tot);
 function renderRank(){
-  if(!S.shown){$('rank').innerHTML=`<p class="big">La classifica è nascosta</p><p class="mute">Premi "Mostra la classifica" a votazione chiusa, con lo schermo proiettato.</p>`;return}
-  const sc=S.results,r=rank(sc),max=Math.max(1,...sc.map(s=>s.tot));
+  if(!S.shown){$('rank').innerHTML='<p class="big">La classifica è nascosta</p><p class="mute">Premi "Mostra la classifica" dopo l\'ultima esibizione.</p>';return}
+  const r=rank(),max=S.cats.length*5;
+  if(!r.length){$('rank').innerHTML='<p class="big">Nessun voto ancora</p>';return}
   const pod=[r[1],r[0],r[2]],h=[110,160,80],col=['#8c8c8c','#e9b026','#b0703a'],pos=[2,1,3];
-  let html=`<h2>Classifica generale</h2><div class="podium">${pod.map((p,k)=>p?`<div>${esc(p.name)}<br><small class="mute">${p.tot} voti</small><span style="height:${h[k]}px;background:${col[k]}">${pos[k]}</span></div>`:'<div></div>').join('')}</div>`;
-  html+=r.map((s,k)=>`<div class="bar"><span>${k+1}. ${esc(s.name)}</span><i style="width:${s.tot/max*100}%"></i><em>${s.tot}</em></div>`).join('');
-  html+='<p class="mute">A pari voti vince il gruppo con la percentuale più alta di voti ricevuti sui voti possibili.</p><div class="grid" style="margin-top:16px">';
-  html+=S.cats.map((c,ci)=>{const rc=[...sc].sort((x,y)=>y.per[ci]-x.per[ci]);const m=Math.max(1,...rc.map(s=>s.per[ci]));return `<div><h2>${esc(c)}</h2>${rc.map(s=>`<div class="bar"><span>${esc(s.name)}</span><i style="width:${s.per[ci]/m*100}%;background:var(--pine)"></i><em>${s.per[ci]}</em></div>`).join('')}</div>`}).join('')+'</div>';
+  let html=`<h2>Classifica generale</h2><div class="podium">${pod.map((p,k)=>p?`<div>${esc(p.name)}<br><small class="mute">${f1(p.tot)} / ${max}</small><span style="height:${h[k]}px;background:${col[k]}">${pos[k]}</span></div>`:'<div></div>').join('')}</div>`;
+  html+=r.map((s,k)=>`<div class="bar"><span>${k+1}. ${esc(s.name)}</span><i style="width:${s.tot/max*100}%"></i><em>${f1(s.tot)}</em></div>`).join('');
+  html+=`<p class="mute">Punteggio = somma delle medie delle ${S.cats.length} categorie (massimo ${max}).</p>`;
+  html+=`<div style="overflow-x:auto;margin-top:12px"><table class="r"><tr><th>Gruppo</th>${S.cats.map(c=>`<th>${esc(c)}</th>`).join('')}<th>Totale</th><th>Voti</th></tr>${r.map(s=>`<tr><td>${esc(s.name)}</td>${s.avg.map(a=>`<td>${f1(a)}</td>`).join('')}<td><b>${f1(s.tot)}</b></td><td>${s.n}/${s.expected}</td></tr>`).join('')}</table></div>`;
   $('rank').innerHTML=html;
 }
+function tick(){
+  if(S&&S.current){
+    const left=Math.max(0,(endAt-performance.now())/1000);
+    $('clock').textContent=Math.ceil(left);$('clock').className='clock'+(left<=0?' end':'');
+    $('bar').style.width=(left/dur*100)+'%';
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+$('savetimer').onclick=()=>call('setTimer',{value:+$('timer').value});
+$('stop').onclick=()=>call('stop');
 $('add').onclick=()=>{
   const name=$('gn').value.trim(),members=$('gm').value.split(/\n|,/).map(s=>s.trim()).filter(Boolean);
   if(!name||!members.length){note('Servono il nome del gruppo e almeno un componente.');return}
   call('setGroups',{groups:[...S.groupsFull,{name,members}]}).then(ok=>{if(ok){$('gn').value='';$('gm').value='';$('gn').focus()}});
 };
 $('savecats').onclick=()=>call('setCats',{cats:$('cats').value.split('\n')});
-$('open').onclick=()=>call('open',{value:true});
-$('close').onclick=()=>call('open',{value:false});
 $('reveal').onclick=()=>call('show',{value:true});
 $('hide').onclick=()=>call('show',{value:false});
-$('undo').onclick=()=>{const v=S.votes[S.votes.length-1];if(v)ask(`Annullare il voto di ${v.who}?`,()=>call('undo'))};
 $('reset').onclick=()=>ask('Cancellare gruppi, voti e classifica?',()=>call('reset'));
-$('copy').onclick=async()=>{const t='Christmas Arduino Contest - classifica\n'+rank(S.results).map((s,k)=>`${k+1}. ${s.name}: ${s.tot} voti (${S.cats.map((c,ci)=>c+' '+s.per[ci]).join(', ')})`).join('\n');try{await navigator.clipboard.writeText(t);note('Risultati copiati.','msg')}catch(e){note('Copia non riuscita.')}};
+$('copy').onclick=async()=>{const t='Christmas Arduino Contest - classifica\n'+rank().map((s,k)=>`${k+1}. ${s.name}: ${f1(s.tot)} (${S.cats.map((c,ci)=>c+' '+f1(s.avg[ci])).join(', ')})`).join('\n');try{await navigator.clipboard.writeText(t);note('Risultati copiati.','msg')}catch(e){note('Copia non riuscita.')}};
 if(pw)call('admin');
-setInterval(()=>{if(pw&&!$('panel').hidden&&!['gn','gm','cats'].includes(document.activeElement?.id))call('admin')},3000);
+setInterval(()=>{if(pw&&!$('panel').hidden&&!['gn','gm','cats','timer'].includes(document.activeElement?.id))call('admin')},1500);
 }
 </script>
 </body>

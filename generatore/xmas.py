@@ -351,14 +351,18 @@ d.card(s, 7.28, 1.95, 5.57, 4.4, "green", "Cosa caricare su Moodle", [
 
 # ---------------------------------------------------------------- contest
 s = d.new("Le esibizioni: il contest", notes=
-    "Ogni gruppo ha circa 2 minuti: una strofa e il ritornello del brano. Votazione della classe per alzata di mano, una categoria alla volta. "
+    "Ogni gruppo ha circa 2 minuti: una strofa e il ritornello del brano. Subito dopo il docente avvia il voto del gruppo dalla pagina docente: "
+    "gli altri studenti, dal telefono o dal PC, danno un voto da 0 a 5 per ogni categoria entro 20 secondi. I componenti del gruppo non votano. "
+    "La classifica (somma delle medie delle categorie, massimo 20) si mostra dopo l'ultima esibizione. "
     "Il contest serve a chiudere la lezione in modo leggero: non entra nella valutazione.")
 d.tag(s, "CONTEST", "orange", w=1.73)
 d.card(s, 1.31, 1.95, 5.57, 4.3, "orange", "Come si svolge", [
     "un gruppo alla volta, circa 2 minuti",
     "una strofa e il ritornello del brano",
     "il gruppo racconta in 30 secondi l'effetto",
-    "votazione della classe per alzata di mano"], size=16)
+    "subito dopo: voto da 0 a 5 per categoria, dal telefono, in 20 secondi",
+    "il proprio gruppo non si vota",
+    "classifica finale dopo l'ultima esibizione"], size=16)
 d.card(s, 7.28, 1.95, 5.57, 4.3, "green", "Categorie", [
     "🎄 effetto più natalizio",
     "🥁 più a tempo con la musica",
