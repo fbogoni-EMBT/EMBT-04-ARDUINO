@@ -45,8 +45,9 @@ const unsigned long CICLO_MS = 100;  // semiperiodo del buzzer: 100 ms -> 5 Hz
 const long N_MAX = (1L << BIT_ADC);
 
 // ---------------- stato ----------------
-enum Stato { RIPOSO, ALLARME };
-Stato stato = RIPOSO;
+const int  RIPOSO = 0;
+const int  ALLARME = 1;
+int stato = RIPOSO;
 bool livelloBuzzer = LOW;
 
 void setup() {
